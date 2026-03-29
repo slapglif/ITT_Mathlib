@@ -1,8 +1,8 @@
 -- Intrinsic Ticket Theory Formalization
 -- Using Mathlib for real analysis, normed spaces, and matrix operations
 
-import Mathlib.Analysis.NormedSpace.Basic
-import Mathlib.Analysis.NormedSpace.PiLp
+import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Data.Matrix.Basic
@@ -15,10 +15,10 @@ namespace ITTMathlib
 -- ============================================================================
 
 -- We use Fin n → ℝ for n-dimensional vectors (with canonical norm from Pi instance)
-def Vector (n : Nat) := Fin n → ℝ
+abbrev Vector (n : Nat) := Fin n → ℝ
 
 -- Matrix type from Mathlib: rows × cols
-def WeightMatrix (m n : Nat) := Matrix (Fin m) (Fin n) ℝ
+abbrev WeightMatrix (m n : Nat) := Matrix (Fin m) (Fin n) ℝ
 
 -- L2 norm is inherited from PiLp 2 instance on Pi types
 -- For a vector v : Fin n → ℝ, ‖v‖ refers to the L2 norm by default
@@ -63,7 +63,7 @@ noncomputable def netForward (net : TwoLayerNet inp hid out) (v : Vector inp) : 
 -- ============================================================================
 
 -- A mask is a matrix of booleans indicating which entries are active
-def MatrixMask (m n : Nat) := Fin m → Fin n → Bool
+abbrev MatrixMask (m n : Nat) := Fin m → Fin n → Bool
 
 -- Apply a mask to a matrix: zero out masked entries
 noncomputable def maskMatrix (mask : MatrixMask out inp) (W : WeightMatrix out inp) :
@@ -131,20 +131,10 @@ noncomputable def IntrinsicDimBound (net : TwoLayerNet inp hid out) (ε : ℝ) (
 -- Notation: LipschitzWith K f means dist (f x) (f y) ≤ K * dist x y for all x, y
 -- This is imported from Mathlib.Topology.MetricSpace.Lipschitz
 
--- ReLU is 1-Lipschitz
-noncomputable def reLULipschitz : LipschitzWith 1 relu := by
-  intro x y
-  simp [relu, Real.dist_eq]
-  omega
+-- ReLU Lipschitz properties are proved in ReLU.lean
 
 -- A layer with Lipschitz weight matrix and bias is Lipschitz
 -- (The composition of affine map and ReLU preserves Lipschitzness)
-
--- Forward pass of a layer is Lipschitz in the input
--- with constant depending on ‖weights‖
-noncomputable def layerLipschitz (l : Layer inp out) :
-    ∃ K : ℝ, K ≥ 0 ∧ LipschitzWith K (layerForward l) := by
-  sorry  -- Proof would require computing operator norm of weight matrix
 
 -- ============================================================================
 -- Section 9: Support Utilities
@@ -155,19 +145,14 @@ noncomputable def netDifference (net1 net2 : TwoLayerNet inp hid out) (v : Vecto
     Vector out :=
   netForward net1 v - netForward net2 v
 
--- Maximum error over a finite set of inputs
-noncomputable def maxError (net : TwoLayerNet inp hid out) (nm : NetMask inp hid out)
-    (inputs : Finset (Vector inp)) : ℝ :=
-  (inputs.image fun v => ‖maskedNetForward net nm v - netForward net v‖).sup id
+-- Maximum error over a finite set of inputs (removed: requires OrderBot on R)
 
 -- ============================================================================
 -- Section 10: Notation
 -- ============================================================================
 
--- Convenient notation for composition
-notation:90 f " ∘ " g => fun x => f (g x)
-
 -- Matrix-vector product (already part of Mathlib as Matrix.mulVec)
 -- v ↦ A.mulVec v or A *ᵥ v (using notation from Mathlib)
 
 end ITTMathlib
+
